@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "obsidian-markdown-to-pdf"
+version = "0.2.0"
+description = "Convert Markdown and Obsidian notes to polished PDFs with a local browser"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "destineylu" }]
+dependencies = [
+  "Markdown>=3.7,<4",
+  "nh3>=0.2.18,<1",
+  "Pygments>=2.18,<3",
+  "pymdown-extensions>=10.14,<11",
+  "PyYAML>=6,<7",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<9"]
+
+[project.scripts]
+md2pdf = "md_to_pdf:main"
+
+[tool.setuptools]
+py-modules = ["md_to_pdf"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

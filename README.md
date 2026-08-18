@@ -1,95 +1,144 @@
 # Obsidian Markdown to PDF
 
-一个面向 Windows 和 Obsidian 的 Markdown 转 PDF 工具。它使用 Python 预处理 Markdown，再通过 Microsoft Edge 或 Google Chrome 打印为排版稳定的 A4 PDF。
+一个通用的 Markdown/Obsidian 转 PDF 工具：使用 Python 处理语法和图片，再调用本机 Chrome、Edge 或 Chromium 打印。无需 Node.js、Pandoc、LaTeX，也不依赖 Obsidian 插件。
 
-## 功能
+## 适用场景
 
-- 支持标题、列表、引用、链接、表格和代码块
-- 支持中文字体与 A4 打印样式
-- 支持网络图片、相对路径图片
-- 支持 Obsidian 图片语法 `![[image.png]]`
-- 支持 Obsidian 高亮语法 `==highlight==`
-- 自动使用文件名补充缺失的一级标题
-- 网络图片仅缓存到系统临时目录，完成后自动清理
-- 等待浏览器完成大文件写入，并验证 PDF 文件头与文件大小稳定
-- 默认保护已有 PDF，必须使用 `-Force` 才会覆盖
+- 单篇 Markdown 转 PDF
+- 整个文件夹批量转换并保留子目录结构
+- Obsidian Vault 中带图片嵌入、Wiki 链接、高亮的笔记
+- 含大量本地或远程图片的长文
+- Windows、macOS、Linux 自动化工作流
 
-## 环境要求
+## 主要能力
 
-- Windows 10 或 Windows 11
-- Python 3
-- Microsoft Edge 或 Google Chrome
+- 标准 Markdown：表格、脚注、任务列表、代码高亮、标题目录
+- Obsidian：图片嵌入、Wiki 链接、高亮、Callout 基础降级、页面分隔
+- 图片：本地相对路径、Vault 附件搜索、远程图片并发临时缓存
+- PDF：A3/A4/A5/Letter/Legal/Tabloid、自定义页边距和 CSS
+- 批量：文件、多文件、目录、递归目录，错误隔离及 JSON 报告
+- 安全：默认清理 Markdown 中的脚本和危险 HTML；可显式关闭
+- 配置：命令行或 YAML front matter
+- 输出：PDF 完整性检查，可保留中间 HTML
 
-首次执行时，如果缺少 Python-Markdown，PowerShell 脚本会自动安装。
+图片没有人为设置数量上限；实际容量由图片总大小、内存、磁盘和浏览器能力决定。
 
-## 快速开始
+## 安装
 
-```powershell
+需要 Python 3.10+，以及 Chrome、Edge 或 Chromium 中任意一个。
+
+### Windows 一键入口
+
+~~~powershell
 git clone https://github.com/destineylu/obsidian-markdown-to-pdf.git
 cd obsidian-markdown-to-pdf
-
 .\Convert-MarkdownToPdf.ps1 "D:\Notes\article.md"
-```
+~~~
 
-默认在 Markdown 文件同目录生成同名 PDF。
+PowerShell 脚本会在首次运行时安装 Python 依赖。
 
-如果 PowerShell 阻止脚本执行，可使用：
+### 跨平台 CLI
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Convert-MarkdownToPdf.ps1 "D:\Notes\article.md"
-```
+~~~bash
+python -m pip install .
+md2pdf article.md
+~~~
 
-## 常用参数
+也可直接运行：
 
-覆盖已有 PDF：
+~~~bash
+python md_to_pdf.py article.md
+~~~
 
-```powershell
-.\Convert-MarkdownToPdf.ps1 "D:\Notes\article.md" -Force
-```
+## 常用命令
 
-指定输出位置：
+指定输出并覆盖：
 
-```powershell
-.\Convert-MarkdownToPdf.ps1 "D:\Notes\article.md" "D:\Exports\article.pdf"
-```
+~~~powershell
+.\Convert-MarkdownToPdf.ps1 "D:\Notes\article.md" "D:\Exports\article.pdf" -Force
+~~~
 
-转换后自动打开：
+递归转换目录并保留结构：
 
-```powershell
-.\Convert-MarkdownToPdf.ps1 "D:\Notes\article.md" -Force -Open
-```
+~~~powershell
+.\Convert-MarkdownToPdf.ps1 "D:\Notes" -Recursive -OutputDir "D:\Exports" -Force
+~~~
 
-指定浏览器：
+转换多个文件、生成目录、严格检查图片：
 
-```powershell
-.\Convert-MarkdownToPdf.ps1 "D:\Notes\article.md" -Browser "C:\Program Files\Google\Chrome\Application\chrome.exe"
-```
+~~~powershell
+.\Convert-MarkdownToPdf.ps1 @("a.md", "b.md") -OutputDir ".\pdf" -Toc -StrictImages
+~~~
 
-## 输出和图片规则
+自定义纸张、边距和 CSS：
 
-- 原 Markdown 不会被修改。
-- 网络图片会临时下载，以提高嵌入 PDF 的成功率；不会写入 Obsidian Vault。
-- 本地相对路径图片从 Markdown 文件所在目录解析。
-- Obsidian 图片会先从当前目录和 Vault 根目录查找，再按文件名搜索。
-- 图片没有固定数量上限，实际容量取决于内存、磁盘、图片大小和浏览器能力。
-- 下载失败或找不到的图片会在 PDF 中显示提示文字。
+~~~powershell
+.\Convert-MarkdownToPdf.ps1 "article.md" -PageSize Letter -Margin "0.7in 0.65in" -Css ".\print.css"
+~~~
 
-## 已知边界
+Python CLI 的完整参数：
 
-以下内容不会自动执行或渲染：
+~~~text
+md2pdf INPUT [INPUT ...]
+  [-o FILE | --output-dir DIR] [-r]
+  [--toc | --no-toc] [--css FILE]
+  [--page-size A4] [--margin "18mm 17mm 20mm"]
+  [--strict-images] [--keep-html] [--force]
+  [--json] [--fail-fast]
+~~~
 
-- Dataview、Tasks 等插件生成的动态视图
-- 未预渲染的 Mermaid 或 Canvas 内容
+## Front matter 配置
+
+~~~yaml
+---
+title: 报告标题
+author: 作者
+lang: zh-CN
+pdf:
+  page_size: A4
+  margin: 18mm 16mm 20mm
+  toc: true
+  css:
+    - print.css
+---
+~~~
+
+命令行参数优先于 front matter。完整示例见 [examples/front-matter.md](examples/front-matter.md)。
+
+## 图片处理规则
+
+- 原 Markdown 和 Vault 不会被修改。
+- 网络图片默认下载到系统临时目录，转换完成后自动删除。
+- 使用 --no-cache-remote-images 可让浏览器直接加载，不落地缓存文件。
+- 本地相对图片从 Markdown 所在目录解析。
+- Obsidian 附件依次从笔记目录、Vault 根目录、Vault 文件名索引查找。
+- 普通模式中图片失败会警告并继续；--strict-images 会立即判定失败。
+- 需要登录、Cookie、Referer 或一次性 URL 的图片可能无法下载。
+
+## 安全边界
+
+默认使用 HTML 白名单，Markdown 中的 script、事件处理器等不会执行。只有可信文档确实需要原始 HTML 时，才使用 --unsafe-html。
+
+以下动态内容不会自动执行或渲染：
+
+- Dataview、Tasks 等 Obsidian 插件生成视图
+- Mermaid、PlantUML、Canvas（应先导出为图片）
 - 视频、音频和嵌入式 PDF
-- 需要登录、Cookie 或防盗链授权的远程图片
 
-这类内容应先导出为普通 Markdown 或图片，再进行转换。
+Obsidian 的“上传插件”应保持开启，确保附件 URL 在剪藏阶段有效；不必启用“下载图片”类插件，因为本工具能在转换时临时缓存远程图片。
 
-## 文件说明
+## 与类似项目的区别
 
-- `Convert-MarkdownToPdf.ps1`：PowerShell 入口、参数检查和依赖安装
-- `md_to_pdf.py`：Obsidian 语法处理、图片缓存、HTML/CSS 生成和浏览器打印
-- `requirements.txt`：Python 依赖
+本项目不追求覆盖 Pandoc 的全部格式，也不绑定 VS Code/Obsidian。它专注于“本机已有浏览器 + Markdown/Obsidian + 批量 PDF”的低依赖工作流。详细对比和取舍见 [docs/COMPARISON.md](docs/COMPARISON.md)。
+
+## 开发与测试
+
+~~~bash
+python -m pip install -e ".[test]"
+python -m pytest
+~~~
+
+CI 在 Windows、macOS、Linux 的 Python 3.11/3.12 上运行单元测试。
 
 ## License
 
